@@ -1,0 +1,24 @@
+{
+  "name": "MyAssistant",
+  "url": "https://your-assistant.example.com",
+  "auth": {
+    "type": "bearer",
+    "token_env": "ASSISTANT_API_KEY"
+  },
+  "endpoints": {
+    "query": "/api/chat",
+    "delegate": "/api/task",
+    "context": "/api/context",
+    "health": "/api/health"
+  },
+  "request_format": {
+    "message_field": "message",
+    "context_field": "context",
+    "response_field": "response"
+  },
+  "capabilities": {
+    "supports_delegation": true,
+    "supports_context_retrieval": true,
+    "supports_streaming": false
+  }
+}

@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conduit — The Open-Source AI-to-AI Bridge</title>
+  <meta name="description" content="An open-source MCP server that connects Claude, ChatGPT, Cursor, and any MCP client to your personal AI assistant. Any model. Any host. Your rules.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Conduit — The Open-Source AI-to-AI Bridge">
+  <meta property="og:description" content="Connect any MCP client to any AI assistant. The first open-source bridge for cross-model AI collaboration.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://conduit-mcp.vercel.app">
+  <meta property="og:image" content="https://conduit-mcp.vercel.app/og-image.png">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Conduit — The Open-Source AI-to-AI Bridge">
+  <meta name="twitter:description" content="Connect any MCP client to any AI assistant. Open source. Any model. Any host.">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       RESET & BASE
+       ═══════════════════════════════════════════════ */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:            #08090d;
+      --bg-elevated:   #0e1017;
+      --bg-card:       #13151e;
+      --bg-code:       #0b0c12;
+      --text:          #d8dae5;
+      --text-bright:   #eef0f6;
+      --text-muted:    #6b7094;
+      --accent:        #00d4aa;
+      --accent-dim:    #00a888;
+      --accent-glow:   rgba(0, 212, 170, 0.08);
+      --accent-glow-strong: rgba(0, 212, 170, 0.15);
+      --accent-secondary: #5b8def;
+      --border:        #1e2030;
+      --border-light:  #2a2d42;
+      --radius:        12px;
+      --radius-sm:     8px;
+      --radius-lg:     20px;
+      --font-display:  'Syne', sans-serif;
+      --font-body:     'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono:     'IBM Plex Mono', 'Fira Code', 'SF Mono', monospace;
+      --max-width:     1140px;
+      --section-gap:   140px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 16px;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--accent); text-decoration: none; transition: opacity 0.2s; }
+    a:hover { opacity: 0.8; }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .container {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: var(--section-gap) 0;
+      position: relative;
+    }
+
+    /* ═══════════════════════════════════════════════
+       REVEAL ANIMATIONS
+       ═══════════════════════════════════════════════ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+
+    /* ═══════════════════════════════════════════════
+       SECTION HEADERS
+       ═══════════════════════════════════════════════ */
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::before {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(32px, 5vw, 48px);
+      color: var(--text-bright);
+      line-height: 1.15;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-subtitle {
+      font-size: 18px;
+      color: var(--text-muted);
+      max-width: 560px;
+      line-height: 1.7;
+    }
+
+    /* ═══════════════════════════════════════════════
+       NAVIGATION
+       ═══════════════════════════════════════════════ */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 16px 0;
+      transition: background 0.3s, border-color 0.3s, backdrop-filter 0.3s;
+      border-bottom: 1px solid transparent;
+    }
+    nav.scrolled {
+      background: rgba(8, 9, 13, 0.85);
+      backdrop-filter: blur(20px) saturate(1.2);
+      -webkit-backdrop-filter: blur(20px) saturate(1.2);
+      border-bottom-color: var(--border);
+    }
+    .nav-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-logo {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--text-bright);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.02em;
+    }
+    .nav-logo-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-logo-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text-bright); opacity: 1; }
+    .nav-github {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text) !important;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .nav-github:hover {
+      border-color: var(--border-light);
+      background: var(--bg-elevated);
+      opacity: 1;
+    }
+    .nav-github svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .nav-mobile-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       HERO
+       ═══════════════════════════════════════════════ */
+    #hero {
+      padding: 180px 0 100px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Gradient orb behind hero */
+    #hero::before {
+      content: '';
+      position: absolute;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 600px;
+      background: radial-gradient(ellipse, rgba(0, 212, 170, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: var(--accent-glow);
+      border: 1px solid rgba(0, 212, 170, 0.2);
+      border-radius: 100px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+    .hero-badge-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(42px, 7vw, 76px);
+      color: var(--text-bright);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .hero-title .accent-text {
+      background: linear-gradient(135deg, var(--accent) 0%, #00e8b8 50%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--text-muted);
+      max-width: 620px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+    }
+
+    .hero-ctas {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      background: var(--accent);
+      color: var(--bg);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 15px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 24px rgba(0, 212, 170, 0.25);
+      opacity: 1;
+      color: var(--bg);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-secondary:hover {
+      border-color: var(--text-muted);
+      background: var(--bg-elevated);
+      opacity: 1;
+      color: var(--text);
+    }
+
+    .hero-badges {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 64px;
+    }
+    .hero-badge-pill {
+      padding: 5px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Architecture Diagram */
+    .hero-diagram {
+      max-width: 720px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .hero-diagram svg {
+      width: 100%;
+      height: auto;
+    }
+
+    /* SVG diagram styles */
+    .diagram-box {
+      fill: var(--bg-card);
+      stroke: var(--border-light);
+      stroke-width: 1.5;
+      rx: 12;
+    }
+    .diagram-box-center {
+      fill: var(--bg-card);
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      rx: 12;
+      filter: url(#glow);
+    }
+    .diagram-label {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      fill: var(--text-bright);
+    }
+    .diagram-sublabel {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      fill: var(--text-muted);
+    }
+    .diagram-line {
+      stroke: var(--border-light);
+      stroke-width: 1.5;
+      stroke-dasharray: 6, 4;
+    }
+    .diagram-particle {
+      fill: var(--accent);
+      r: 3;
+    }
+
+    @keyframes particle-flow-right {
+      0%   { opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ═══════════════════════════════════════════════
+       PROBLEM SECTION
+       ═══════════════════════════════════════════════ */
+    #problem { }
+
+    .problem-text {
+      font-size: 18px;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin-bottom: 56px;
+      line-height: 1.8;
+    }
+
+    .value-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .value-card {
+      padding: 36px 28px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .value-card:hover {
+      border-color: var(--border-light);
+      transform: translateY(-2px);
+    }
+    .value-card-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--accent-glow-strong);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      color: var(--accent);
+    }
+    .value-card-icon svg { width: 22px; height: 22px; }
+    .value-card h3 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--text-bright);
+      margin-bottom: 10px;
+    }
+    .value-card p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* ═══════════════════════════════════════════════
+       HOW IT WORKS
+       ═══════════════════════════════════════════════ */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-bottom: 56px;
+    }
+    .step {
+      padding: 32px 24px;
+      position: relative;
+    }
+    .step-number {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 56px;
+      color: var(--accent);
+      opacity: 0.15;
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .step h3 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 18px;
+      color: var(--text-bright);
+      margin-bottom: 10px;
+    }
+    .step p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* Terminal mockup */
+    .terminal {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      max-width: 680px;
+    }
+    .terminal-header {
+      padding: 12px 16px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .terminal-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--border-light);
+    }
+    .terminal-dot:nth-child(1) { background: #ff5f57; }
+    .terminal-dot:nth-child(2) { background: #febc2e; }
+    .terminal-dot:nth-child(3) { background: #28c840; }
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+    .terminal-body {
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.9;
+      overflow-x: auto;
+    }
+    .terminal-body .prompt { color: var(--text-muted); }
+    .terminal-body .command { color: var(--text-bright); }
+    .terminal-body .success { color: var(--accent); }
+    .terminal-body .info { color: var(--text-muted); }
+    .terminal-body .dim { color: #444; }
+
+    /* ═══════════════════════════════════════════════
+       TOOLS SECTION
+       ═══════════════════════════════════════════════ */
+    .tools-grid {
+      display: grid;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .tool-row {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      background: var(--bg-elevated);
+      transition: background 0.2s;
+    }
+    .tool-row:hover {
+      background: var(--bg-card);
+    }
+    .tool-name {
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+    .tool-desc {
+      padding: 20px 24px;
+      font-size: 15px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+
+    /* ═══════════════════════════════════════════════
+       ARCHITECTURE SECTION
+       ═══════════════════════════════════════════════ */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+    .arch-text p {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.8;
+    }
+
+    /* Code block */
+    .code-block {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .code-header {
+      padding: 10px 16px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .code-copy {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .code-copy:hover {
+      color: var(--text);
+      border-color: var(--border-light);
+    }
+    .code-body {
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-x: auto;
+      color: var(--text);
+    }
+    .code-body .kw { color: #c792ea; }
+    .code-body .type { color: #82aaff; }
+    .code-body .str { color: #c3e88d; }
+    .code-body .fn { color: #82aaff; }
+    .code-body .comment { color: #546e7a; }
+    .code-body .punct { color: #89ddff; }
+
+    /* Project tree */
+    .project-tree {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 2;
+      color: var(--text-muted);
+      padding: 24px;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .project-tree .folder { color: var(--accent-secondary); }
+    .project-tree .file { color: var(--text); }
+    .project-tree .comment { color: #546e7a; font-style: italic; }
+
+    /* ═══════════════════════════════════════════════
+       CLIENTS SECTION
+       ═══════════════════════════════════════════════ */
+    .clients-grid {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 40px;
+    }
+    .client-pill {
+      padding: 12px 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .client-pill:hover { border-color: var(--border-light); }
+
+    /* ═══════════════════════════════════════════════
+       QUICKSTART SECTION
+       ═══════════════════════════════════════════════ */
+    #quickstart .terminal {
+      max-width: 100%;
+    }
+    .quickstart-note {
+      margin-top: 20px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .quickstart-note a { font-weight: 500; }
+
+    /* ═══════════════════════════════════════════════
+       FOOTER
+       ═══════════════════════════════════════════════ */
+    footer {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .footer-credit {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .footer-credit a { color: var(--text); font-weight: 500; }
+    .footer-tagline {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+    .footer-links {
+      display: flex;
+      gap: 24px;
+      list-style: none;
+    }
+    .footer-links a {
+      font-size: 14px;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text); opacity: 1; }
+
+    /* ═══════════════════════════════════════════════
+       DIVIDER LINE
+       ═══════════════════════════════════════════════ */
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-light), transparent);
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    /* ═══════════════════════════════════════════════
+       RESPONSIVE
+       ═══════════════════════════════════════════════ */
+    @media (max-width: 1024px) {
+      :root { --section-gap: 100px; }
+      .arch-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      :root { --section-gap: 80px; }
+
+      .nav-links { display: none; }
+      .nav-links.open {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--bg-elevated);
+        border-bottom: 1px solid var(--border);
+        padding: 16px 24px;
+        gap: 16px;
+      }
+      .nav-mobile-toggle { display: block; }
+
+      #hero { padding: 140px 0 60px; }
+
+      .value-cards { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr; }
+
+      .tool-row {
+        grid-template-columns: 1fr;
+      }
+      .tool-name {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+      }
+      .tool-desc { padding: 14px 20px; }
+
+      .hero-badges { gap: 8px; }
+      .hero-badge-pill { font-size: 11px; padding: 4px 10px; }
+
+      .clients-grid { gap: 8px; }
+      .client-pill { padding: 10px 16px; font-size: 13px; }
+
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (max-width: 480px) {
+      .hero-ctas { flex-direction: column; align-items: center; }
+      .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ═══════════════════════════════════════════════
+       NAVIGATION
+       ═══════════════════════════════════════════════ -->
+  <nav id="main-nav">
+    <div class="nav-inner">
+      <a href="#" class="nav-logo">
+        <div class="nav-logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#08090d" stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        Conduit
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#tools">Tools</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#quickstart">Quick Start</a></li>
+        <li>
+          <a href="https://github.com/havneco/conduit-mcp" target="_blank" rel="noopener" class="nav-github">
+            <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            GitHub
+          </a>
+        </li>
+      </ul>
+      <button class="nav-mobile-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ═══════════════════════════════════════════════
+         HERO
+         ═══════════════════════════════════════════════ -->
+    <section id="hero">
+      <div class="container">
+        <div class="hero-badge reveal">
+          <span class="hero-badge-dot"></span>
+          Open Source &middot; MIT License
+        </div>
+
+        <h1 class="hero-title reveal reveal-delay-1">
+          The <span class="accent-text">AI&#8209;to&#8209;AI</span> Bridge
+        </h1>
+
+        <p class="hero-subtitle reveal reveal-delay-2">
+          An open-source MCP server that connects Claude, ChatGPT, Cursor, and any MCP client to your personal AI assistant. Any model. Any host. Your rules.
+        </p>
+
+        <div class="hero-ctas reveal reveal-delay-3">
+          <a href="https://github.com/havneco/conduit-mcp" target="_blank" rel="noopener" class="btn-primary">
+            View on GitHub
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg>
+          </a>
+          <a href="#how-it-works" class="btn-secondary">
+            Read the Docs
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M4 9l4 4 4-4"/></svg>
+          </a>
+        </div>
+
+        <div class="hero-badges reveal reveal-delay-4">
+          <span class="hero-badge-pill">TypeScript</span>
+          <span class="hero-badge-pill">MCP Protocol</span>
+          <span class="hero-badge-pill">Claude &middot; ChatGPT &middot; Cursor</span>
+        </div>
+
+        <!-- Architecture Diagram -->
+        <div class="hero-diagram reveal reveal-delay-4">
+          <svg viewBox="0 0 720 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="8" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Left box: MCP Client -->
+            <rect class="diagram-box" x="20" y="30" width="180" height="120"/>
+            <text class="diagram-label" x="110" y="78" text-anchor="middle">MCP Client</text>
+            <text class="diagram-sublabel" x="110" y="100" text-anchor="middle">Claude / ChatGPT</text>
+            <text class="diagram-sublabel" x="110" y="118" text-anchor="middle">Cursor / Any</text>
+
+            <!-- Center box: Conduit -->
+            <rect class="diagram-box-center" x="270" y="30" width="180" height="120"/>
+            <text class="diagram-label" x="360" y="78" text-anchor="middle" fill="#00d4aa">Conduit</text>
+            <text class="diagram-sublabel" x="360" y="100" text-anchor="middle">MCP Bridge</text>
+            <text class="diagram-sublabel" x="360" y="118" text-anchor="middle">Adapter Pattern</text>
+
+            <!-- Right box: Your AI -->
+            <rect class="diagram-box" x="520" y="30" width="180" height="120"/>
+            <text class="diagram-label" x="610" y="78" text-anchor="middle">Your AI</text>
+            <text class="diagram-sublabel" x="610" y="100" text-anchor="middle">Any Model</text>
+            <text class="diagram-sublabel" x="610" y="118" text-anchor="middle">Any Host</text>
+
+            <!-- Connection lines -->
+            <line class="diagram-line" x1="200" y1="75" x2="270" y2="75"/>
+            <line class="diagram-line" x1="200" y1="105" x2="270" y2="105"/>
+            <line class="diagram-line" x1="450" y1="75" x2="520" y2="75"/>
+            <line class="diagram-line" x1="450" y1="105" x2="520" y2="105"/>
+
+            <!-- Animated particles flowing right (top lines) -->
+            <circle class="diagram-particle" cx="0" cy="75" r="3">
+              <animate attributeName="cx" values="200;270" dur="2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0;1;1;0" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="diagram-particle" cx="0" cy="75" r="3">
+              <animate attributeName="cx" values="450;520" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+              <animate attributeName="opacity" values="0;1;1;0" dur="2s" repeatCount="indefinite" begin="0.3s"/>
+            </circle>
+
+            <!-- Animated particles flowing left (bottom lines) -->
+            <circle class="diagram-particle" cx="0" cy="105" r="3" fill="#5b8def">
+              <animate attributeName="cx" values="270;200" dur="2s" repeatCount="indefinite" begin="1s"/>
+              <animate attributeName="opacity" values="0;1;1;0" dur="2s" repeatCount="indefinite" begin="1s"/>
+            </circle>
+            <circle class="diagram-particle" cx="0" cy="105" r="3" fill="#5b8def">
+              <animate attributeName="cx" values="520;450" dur="2s" repeatCount="indefinite" begin="1.3s"/>
+              <animate attributeName="opacity" values="0;1;1;0" dur="2s" repeatCount="indefinite" begin="1.3s"/>
+            </circle>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         THE PROBLEM
+         ═══════════════════════════════════════════════ -->
+    <div class="section-divider"></div>
+
+    <section id="problem">
+      <div class="container">
+        <span class="section-label reveal">The Problem</span>
+        <h2 class="section-title reveal reveal-delay-1">AI assistants are islands.</h2>
+        <p class="problem-text reveal reveal-delay-2">
+          MCP servers connect Claude to services&mdash;Slack, GitHub, Jira. But nobody built the bridge to connect it to <em>another AI</em>. Your personal assistant knows things Claude doesn't. Conduit makes them collaborate.
+        </p>
+
+        <div class="value-cards">
+          <div class="value-card reveal">
+            <div class="value-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="8" cy="8" r="4"/><circle cx="16" cy="16" r="4"/>
+                <path d="M11.5 4.5l1 1M12.5 19.5l-1-1M4.5 11.5l1 1M19.5 12.5l-1-1"/>
+              </svg>
+            </div>
+            <h3>AI&#8209;to&#8209;AI Bridge</h3>
+            <p>Not a tool call to an API. A conversation with another intelligence that has its own memory and context.</p>
+          </div>
+
+          <div class="value-card reveal reveal-delay-1">
+            <div class="value-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+                <circle cx="8" cy="6" r="1.5" fill="currentColor"/>
+                <circle cx="16" cy="12" r="1.5" fill="currentColor"/>
+                <circle cx="12" cy="18" r="1.5" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3>Cross&#8209;Model Mesh</h3>
+            <p>Claude &#8596; Gemini &#8596; GPT &#8596; Llama. Your models, your orchestration, your rules.</p>
+          </div>
+
+          <div class="value-card reveal reveal-delay-2">
+            <div class="value-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0110 0v4"/>
+              </svg>
+            </div>
+            <h3>Sovereign Context</h3>
+            <p>Your assistant, your data, your memory. No platform lock&#8209;in. Deploy anywhere.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         HOW IT WORKS
+         ═══════════════════════════════════════════════ -->
+    <div class="section-divider"></div>
+
+    <section id="how-it-works">
+      <div class="container">
+        <span class="section-label reveal">Setup</span>
+        <h2 class="section-title reveal reveal-delay-1">Three steps to connect.</h2>
+
+        <div class="steps">
+          <div class="step reveal">
+            <div class="step-number">01</div>
+            <h3>Deploy your AI assistant anywhere</h3>
+            <p>Hostinger, Vercel, AWS, a Raspberry Pi. Anywhere with an HTTP endpoint. Use any model&mdash;Gemini, GPT, Llama, Claude, or your own.</p>
+          </div>
+          <div class="step reveal reveal-delay-1">
+            <div class="step-number">02</div>
+            <h3>Configure the bridge</h3>
+            <p>Point Conduit at your assistant with a URL and an API key. Map your API's fields in a simple JSON config. Five minutes, tops.</p>
+          </div>
+          <div class="step reveal reveal-delay-2">
+            <div class="step-number">03</div>
+            <h3>Connect to Claude (or anything)</h3>
+            <p>Add Conduit to your MCP client config. Claude Desktop, Claude Code, Cursor, ChatGPT&mdash;anything that speaks MCP.</p>
+          </div>
+        </div>
+
+        <div class="terminal reveal">
+          <div class="terminal-header">
+            <span class="terminal-dot"></span>
+            <span class="terminal-dot"></span>
+            <span class="terminal-dot"></span>
+            <span class="terminal-title">terminal</span>
+          </div>
+          <div class="terminal-body">
+            <div><span class="prompt">$ </span><span class="command">npx conduit-mcp</span></div>
+            <div><span class="success">&#10003;</span> <span class="info">Connected to your assistant at</span> <span class="command">https://my-ai.example.com</span></div>
+            <div><span class="success">&#10003;</span> <span class="info">5 tools registered:</span> <span class="command">query, delegate, sync_context, push_context, status</span></div>
+            <div><span class="success">&#10003;</span> <span class="info">MCP server ready</span> <span class="dim">(stdio)</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         TOOLS REFERENCE
+         ═══════════════════════════════════════════════ -->
+    <div class="section-divider"></div>
+
+    <section id="tools">
+      <div class="container">
+        <span class="section-label reveal">Tools</span>
+        <h2 class="section-title reveal reveal-delay-1">Five tools. Full collaboration.</h2>
+        <p class="section-subtitle reveal reveal-delay-2" style="margin-bottom: 48px;">Each tool maps to a core interaction pattern between AI systems.</p>
+
+        <div class="tools-grid reveal reveal-delay-3">
+          <div class="tool-row">
+            <div class="tool-name">query</div>
+            <div class="tool-desc">Ask your assistant anything&mdash;retrieve knowledge, get a second opinion, access its memory.</div>
+          </div>
+          <div class="tool-row">
+            <div class="tool-name">delegate</div>
+            <div class="tool-desc">Hand off a task for your assistant to process. Drafting, analysis, multi-step work.</div>
+          </div>
+          <div class="tool-row">
+            <div class="tool-name">sync_context</div>
+            <div class="tool-desc">Pull your assistant's memory and context into the current session.</div>
+          </div>
+          <div class="tool-row">
+            <div class="tool-name">push_context</div>
+            <div class="tool-desc">Send new information, decisions, and outcomes back to your assistant.</div>
+          </div>
+          <div class="tool-row">
+            <div class="tool-name">status</div>
+            <div class="tool-desc">Health check&mdash;is your assistant online, what model is it running, what can it do.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         ARCHITECTURE
+         ═══════════════════════════════════════════════ -->
+    <div class="section-divider"></div>
+
+    <section id="architecture">
+      <div class="container">
+        <span class="section-label reveal">Architecture</span>
+        <h2 class="section-title reveal reveal-delay-1">Built to be forked.</h2>
+
+        <div class="arch-grid">
+          <div class="arch-text reveal reveal-delay-2">
+            <p>
+              Conduit uses an adapter interface. The reference implementation connects via HTTP to any REST API. Write your own adapter to connect any assistant with any protocol&mdash;WebSocket, gRPC, local process, anything.
+            </p>
+            <p>
+              The config file maps your API's field names, endpoints, and auth method. Swap the URL, map your fields, and you're connected. No code changes required for standard REST APIs.
+            </p>
+
+            <div class="project-tree" style="margin-top: 32px;">
+              <div><span class="folder">conduit-mcp/</span></div>
+              <div>&nbsp;&nbsp;<span class="folder">src/</span></div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="folder">adapters/</span> <span class="comment"># adapter interface + implementations</span></div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="folder">tools/</span> <span class="comment"># MCP tool definitions</span></div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="folder">services/</span> <span class="comment"># config, HTTP client, error handling</span></div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">index.ts</span> <span class="comment"># entry point</span></div>
+              <div>&nbsp;&nbsp;<span class="folder">website/</span> <span class="comment"># this page</span></div>
+              <div>&nbsp;&nbsp;<span class="file">assistant.config.json</span> <span class="comment"># your assistant's API mapping</span></div>
+              <div>&nbsp;&nbsp;<span class="file">package.json</span></div>
+            </div>
+          </div>
+
+          <div class="code-block reveal reveal-delay-3">
+            <div class="code-header">
+              <span class="code-filename">src/adapters/base.ts</span>
+              <button class="code-copy" onclick="copyCode(this)">Copy</button>
+            </div>
+            <div class="code-body">
+<pre><span class="kw">export interface</span> <span class="type">AssistantAdapter</span> <span class="punct">{</span>
+  <span class="comment">/** Send a conversational query */</span>
+  <span class="fn">query</span><span class="punct">(</span>
+    message<span class="punct">:</span> <span class="type">string</span><span class="punct">,</span>
+    context<span class="punct">?:</span> <span class="type">string</span>
+  <span class="punct">):</span> <span class="type">Promise</span><span class="punct">&lt;</span><span class="type">AssistantResponse</span><span class="punct">&gt;;</span>
+
+  <span class="comment">/** Delegate a task */</span>
+  <span class="fn">delegate</span><span class="punct">(</span>
+    task<span class="punct">:</span> <span class="type">string</span><span class="punct">,</span>
+    priority<span class="punct">?:</span> <span class="type">string</span>
+  <span class="punct">):</span> <span class="type">Promise</span><span class="punct">&lt;</span><span class="type">AssistantResponse</span><span class="punct">&gt;;</span>
+
+  <span class="comment">/** Pull context/memory */</span>
+  <span class="fn">getContext</span><span class="punct">(</span>
+    topics<span class="punct">?:</span> <span class="type">string</span><span class="punct">[]</span>
+  <span class="punct">):</span> <span class="type">Promise</span><span class="punct">&lt;</span><span class="type">ContextData</span><span class="punct">&gt;;</span>
+
+  <span class="comment">/** Push new context */</span>
+  <span class="fn">pushContext</span><span class="punct">(</span>
+    content<span class="punct">:</span> <span class="type">string</span><span class="punct">,</span>
+    category<span class="punct">:</span> <span class="type">string</span>
+  <span class="punct">):</span> <span class="type">Promise</span><span class="punct">&lt;</span><span class="type">AssistantResponse</span><span class="punct">&gt;;</span>
+
+  <span class="comment">/** Health check */</span>
+  <span class="fn">healthCheck</span><span class="punct">():</span> <span class="type">Promise</span><span class="punct">&lt;</span><span class="type">HealthStatus</span><span class="punct">&gt;;</span>
+<span class="punct">}</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         SUPPORTED CLIENTS
+         ═══════════════════════════════════════════════ -->
+    <div class="section-divider"></div>
+
+    <section id="clients">
+      <div class="container">
+        <span class="section-label reveal">Compatibility</span>
+        <h2 class="section-title reveal reveal-delay-1">Works with everything that speaks MCP.</h2>
+        <p class="section-subtitle reveal reveal-delay-2">If your tool supports the Model Context Protocol, Conduit works with it.</p>
+
+        <div class="clients-grid reveal reveal-delay-3">
+          <span class="client-pill">Claude Desktop</span>
+          <span class="client-pill">Claude Code</span>
+          <span class="client-pill">Claude.ai</span>
+          <span class="client-pill">Cursor</span>
+          <span class="client-pill">ChatGPT</span>
+          <span class="client-pill">Windsurf</span>
+          <span class="client-pill">Any MCP Client</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════
+         QUICK START
+         ═══════════════════════════════════════════════ -->
+    <div class="section-divider"></div>
+
+    <section id="quickstart">
+      <div class="container">
+        <span class="section-label reveal">Get Started</span>
+        <h2 class="section-title reveal reveal-delay-1">Up and running in 60 seconds.</h2>
+
+        <div class="terminal reveal reveal-delay-2">
+          <div class="terminal-header">
+            <span class="terminal-dot"></span>
+            <span class="terminal-dot"></span>
+            <span class="terminal-dot"></span>
+            <span class="terminal-title">terminal</span>
+          </div>
+          <div class="terminal-body">
+            <div><span class="prompt">$ </span><span class="command">git clone https://github.com/havneco/conduit-mcp.git</span></div>
+            <div><span class="prompt">$ </span><span class="command">cd conduit-mcp</span></div>
+            <div><span class="prompt">$ </span><span class="command">cp .env.example .env</span></div>
+            <div><span class="dim"># Edit .env with your assistant's URL and API key</span></div>
+            <div><span class="prompt">$ </span><span class="command">npm install && npm run build</span></div>
+            <div><span class="prompt">$ </span><span class="command">npm start</span></div>
+          </div>
+        </div>
+
+        <p class="quickstart-note reveal reveal-delay-3">
+          Full setup guide, configuration reference, and adapter documentation in the
+          <a href="https://github.com/havneco/conduit-mcp#readme" target="_blank" rel="noopener">README</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════════════════════════════════════════
+       FOOTER
+       ═══════════════════════════════════════════════ -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <p class="footer-credit">Built by <a href="https://github.com/havneco" target="_blank" rel="noopener">Sye White</a></p>
+          <p class="footer-tagline">Your AI. Your rules. Your bridge.</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="https://github.com/havneco/conduit-mcp" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/havneco/conduit-mcp/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+          <li><a href="https://github.com/havneco/conduit-mcp/issues" target="_blank" rel="noopener">Report Issue</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════════
+       SCRIPTS
+       ═══════════════════════════════════════════════ -->
+  <script>
+    // ── Scroll reveal ──────────────────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // ── Nav scroll effect ──────────────────────────
+    const nav = document.getElementById('main-nav');
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          nav.classList.toggle('scrolled', window.scrollY > 40);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    });
+
+    // ── Mobile nav toggle ──────────────────────────
+    const toggle = document.getElementById('nav-toggle');
+    const links = document.getElementById('nav-links');
+    toggle.addEventListener('click', () => {
+      links.classList.toggle('open');
+    });
+    // Close mobile nav when a link is clicked
+    links.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => links.classList.remove('open'));
+    });
+
+    // ── Copy code ──────────────────────────────────
+    function copyCode(btn) {
+      const code = btn.closest('.code-block').querySelector('pre').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "conduit-mcp",
+  "version": "0.1.0",
+  "description": "The open-source AI-to-AI bridge. Connect any MCP client to any AI assistant.",
+  "author": "Sye White",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/havneco/conduit-mcp"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-bridge",
+    "ai-assistant",
+    "claude",
+    "chatgpt",
+    "cursor",
+    "cross-model",
+    "open-source"
+  ]
+}
